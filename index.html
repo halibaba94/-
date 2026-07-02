@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>演讲比赛在线评分系统</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+    body {
+      background: #f5f7fa;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .login-box {
+      max-width: 400px;
+      margin: 50px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    button {
+      background: #2d8cf0;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #1b74d1;
+    }
+    .title {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .score-item {
+      margin: 15px 0;
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 6px;
+    }
+    .score-desc {
+      font-size: 13px;
+      color: #666;
+      margin-top: 5px;
+    }
+    .total {
+      font-size: 18px;
+      font-weight: bold;
+      color: #e53935;
+      margin: 15px 0;
+      text-align: center;
+    }
+    .menu {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .menu button {
+      width: auto;
+      padding: 8px 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+    }
+    table th, table td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    table th {
+      background: #2d8cf0;
+      color: white;
+    }
+    .tip {
+      color: #666;
+      font-size: 14px;
+      margin: 5px 0;
+    }
+    .red {
+      color: #e53935;
+      font-weight: bold;
+    }
+    .blue {
+      color: #2d8cf0;
+      font-weight: bold;
+    }
+    .hidden {
+      display: none;
+    }
+    .player-item {
+      padding: 8px;
+      background: #f1f1f1;
+      margin: 5px 0;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 登录页面 -->
+<div id="loginPage" class="login-box">
+  <h2 class="title">评分系统登录</h2>
+  <input id="username" placeholder="账号" value="">
+  <input id="password" type="password" placeholder="密码" value="">
+  <button onclick="login()">登录</button>
+  <div class="tip" style="margin-top:15px">
+   请输入账户及密码！
+  </div>
+</div>
+
+<!-- 评委页面 -->
+<div id="judgePage" class="container hidden">
+  <h2 class="title">评委打分界面</h2>
+  <div class="blue" id="judgeInfo"></div>
+  <div class="blue" id="currentPlayer"></div>
+
+  <div class="score-item">
+    <div>一、痛点与价值（0-40分）</div>
+    <div class="score-desc">优秀30-40，合格15-29，较差0-14</div>
+    <input type="number" id="s1" min="0" max="40" placeholder="请输入分数" oninput="calcTotal()">
+  </div>
+
+  <div class="score-item">
+    <div>二、可推广性（0-30分）</div>
+    <div class="score-desc">优秀20-30，合格10-19，较差0-9</div>
+    <input type="number" id="s2" min="0" max="30" placeholder="请输入分数" oninput="calcTotal()">
+  </div>
+
+  <div class="score-item">
+    <div>三、展示完整度（0-30分）</div>
+    <div class="score-desc">优秀20-30，合格10-19，较差0-9</div>
+    <input type="number" id="s3" min="0" max="30" placeholder="请输入分数" oninput="calcTotal()">
+  </div>
+
+  <div class="total">当前总分：<span id="totalScore">0</span></div>
+  <button onclick="submitScore()">提交打分</button>
+  <button onclick="logout()" style="background:#999;margin-top:10px">退出登录</button>
+</div>
+
+<!-- 管理员页面 -->
+<div id="adminPage" class="container hidden">
+  <h2 class="title">计分员管理后台</h2>
+  <div class="menu">
+    <button onclick="showPanel('scorePanel')">评分总表</button>
+    <button onclick="showPanel('judgePanel')">评委管理</button>
+    <button onclick="showPanel('playerPanel')">选手管理</button>
+    <button onclick="exportExcel()">导出Excel</button>
+    <button onclick="resetPlayerScore()">重置当前选手分数</button>
+    <button onclick="clearAll()" style="background:#f56c6c">清空所有数据</button>
+    <button onclick="logout()" style="background:#999">退出</button>
+  </div>
+
+  <!-- 评分面板 -->
+  <div id="scorePanel">
+    <div class="blue" id="adminCurrentPlayer"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>评委姓名</th>
+          <th>痛点与价值</th>
+          <th>可推广性</th>
+          <th>展示完整度</th>
+          <th>个人总分</th>
+        </tr>
+      </thead>
+      <tbody id="scoreTable"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" class="red">最终平均分</td>
+          <td class="red" id="avgScore">0.00</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- 评委管理 -->
+  <div id="judgePanel" class="hidden">
+    <input id="newJudgeName" placeholder="评委姓名">
+    <input id="newJudgeUser" placeholder="登录账号">
+    <input id="newJudgePwd" placeholder="密码" value="123">
+    <button onclick="addJudge()">添加评委</button>
+    <div id="judgeList"></div>
+  </div>
+
+  <!-- 选手管理 -->
+  <div id="playerPanel" class="hidden">
+    <input id="newPlayer" placeholder="选手姓名">
+    <button onclick="addPlayer()">添加选手</button>
+    <div id="playerList"></div>
+  </div>
+</div>
+
+<script>
+  // 账号配置
+  const users = {
+    admin: { pwd: "123456", role: "admin" },
+    judge1: { pwd: "123", role: "judge", name: "评委1" },
+    judge2: { pwd: "123", role: "judge", name: "评委2" },
+    judge3: { pwd: "123", role: "judge", name: "评委3" }
+  };
+
+  let currentUser = null;
+  let currentRole = "";
+  let db = JSON.parse(localStorage.getItem("scoreDB")) || {
+    players: ["选手1"],
+    currentPlayer: "选手1",
+    judges: users,
+    scores: {}
+  };
+
+  // 保存数据
+  function saveDB() {
+    localStorage.setItem("scoreDB", JSON.stringify(db));
+  }
+
+  // 登录
+  function login() {
+    let u = document.getElementById("username").value.trim();
+    let p = document.getElementById("password").value.trim();
+    if (!users[u] || users[u].pwd !== p) {
+      alert("账号或密码错误");
+      return;
+    }
+    currentUser = u;
+    currentRole = users[u].role;
+    document.getElementById("loginPage").classList.add("hidden");
+
+    if (currentRole === "judge") {
+      document.getElementById("judgePage").classList.remove("hidden");
+      loadJudgeScore();
+    } else {
+      document.getElementById("adminPage").classList.remove("hidden");
+      refreshAdmin();
+    }
+  }
+
+  // 退出登录
+  function logout() {
+    currentUser = null;
+    currentRole = "";
+    document.getElementById("loginPage").classList.remove("hidden");
+    document.getElementById("judgePage").classList.add("hidden");
+    document.getElementById("adminPage").classList.add("hidden");
+  }
+
+  // 评委加载已打分数
+  function loadJudgeScore() {
+    let p = db.currentPlayer;
+    let j = currentUser;
+    document.getElementById("judgeInfo").innerText = "当前评委：" + users[j].name;
+    document.getElementById("currentPlayer").innerText = "当前选手：" + p;
+    let s = db.scores[p]?.[j] || { s1: 0, s2: 0, s3: 0, total: 0 };
+    document.getElementById("s1").value = s.s1;
+    document.getElementById("s2").value = s.s2;
+    document.getElementById("s3").value = s.s3;
+    calcTotal();
+  }
+
+  // 计算总分
+  function calcTotal() {
+    let a = Number(document.getElementById("s1").value) || 0;
+    let b = Number(document.getElementById("s2").value) || 0;
+    let c = Number(document.getElementById("s3").value) || 0;
+    let total = a + b + c;
+    document.getElementById("totalScore").innerText = total;
+  }
+
+  // 提交打分
+  function submitScore() {
+    let a = Number(document.getElementById("s1").value) || 0;
+    let b = Number(document.getElementById("s2").value) || 0;
+    let c = Number(document.getElementById("s3").value) || 0;
+    if (a < 0 || a > 40 || b < 0 || b > 30 || c < 0 || c > 30) {
+      alert("请输入合法分数！");
+      return;
+    }
+    if (!confirm("确认提交？")) return;
+    let p = db.currentPlayer;
+    if (!db.scores[p]) db.scores[p] = {};
+    db.scores[p][currentUser] = { s1: a, s2: b, s3: c, total: a + b + c };
+    saveDB();
+    alert("提交成功！");
+    calcTotal();
+  }
+
+  // 管理员切换面板
+  function showPanel(id) {
+    document.getElementById("scorePanel").classList.add("hidden");
+    document.getElementById("judgePanel").classList.add("hidden");
+    document.getElementById("playerPanel").classList.add("hidden");
+    document.getElementById(id).classList.remove("hidden");
+    if (id === "scorePanel") refreshScoreTable();
+    if (id === "judgePanel") refreshJudgeList();
+    if (id === "playerPanel") refreshPlayerList();
+  }
+
+  // 刷新评分表
+  function refreshScoreTable() {
+    let p = db.currentPlayer;
+    document.getElementById("adminCurrentPlayer").innerText = "当前评分选手：" + p;
+    let list = db.scores[p] || {};
+    let html = "";
+    let sum = 0, count = 0;
+    for (let j in list) {
+      if (!users[j] || users[j].role !== "judge") continue;
+      let d = list[j];
+      html += `<tr>
+        <td>${users[j].name}</td>
+        <td>${d.s1}</td>
+        <td>${d.s2}</td>
+        <td>${d.s3}</td>
+        <td>${d.total}</td>
+      </tr>`;
+      sum += d.total;
+      count++;
+    }
+    document.getElementById("scoreTable").innerHTML = html;
+    let avg = count > 0 ? (sum / count).toFixed(2) : "0.00";
+    document.getElementById("avgScore").innerText = avg;
+  }
+
+  // 刷新评委列表
+  function refreshJudgeList() {
+    let html = "";
+    for (let u in db.judges) {
+      if (u === "admin") continue;
+      html += `<div class="player-item">
+        ${db.judges[u].name} (${u})
+        <button onclick="delJudge('${u}')" style="width:auto;background:#f56c6c">删除</button>
+      </div>`;
+    }
+    document.getElementById("judgeList").innerHTML = html;
+  }
+
+  // 添加评委
+  function addJudge() {
+    let name = document.getElementById("newJudgeName").value.trim();
+    let user = document.getElementById("newJudgeUser").value.trim();
+    let pwd = document.getElementById("newJudgePwd").value.trim();
+    if (!name || !user) {
+      alert("请填写完整信息");
+      return;
+    }
+    db.judges[user] = { pwd, role: "judge", name };
+    users[user] = db.judges[user];
+    saveDB();
+    refreshJudgeList();
+    alert("添加成功");
+  }
+
+  // 删除评委
+  function delJudge(u) {
+    if (!confirm("确认删除？")) return;
+    delete db.judges[u];
+    delete users[u];
+    saveDB();
+    refreshJudgeList();
+  }
+
+  // 刷新选手列表
+  function refreshPlayerList() {
+    let html = "";
+    db.players.forEach(p => {
+      html += `<div class="player-item">
+        ${p}
+        <div>
+          <button onclick="switchPlayer('${p}')" style="width:auto;background:#2d8cf0">切换</button>
+          <button onclick="delPlayer('${p}')" style="width:auto;background:#f56c6c">删除</button>
+        </div>
+      </div>`;
+    });
+    document.getElementById("playerList").innerHTML = html;
+  }
+
+  // 添加选手
+  function addPlayer() {
+    let name = document.getElementById("newPlayer").value.trim();
+    if (!name || db.players.includes(name)) {
+      alert("选手名称重复或为空");
+      return;
+    }
+    db.players.push(name);
+    saveDB();
+    refreshPlayerList();
+  }
+
+  // 切换选手
+  function switchPlayer(p) {
+    db.currentPlayer = p;
+    saveDB();
+    refreshAdmin();
+    showPanel("scorePanel");
+  }
+
+  // 删除选手
+  function delPlayer(p) {
+    if (db.players.length <= 1) {
+      alert("至少保留一个选手");
+      return;
+    }
+    db.players = db.players.filter(x => x !== p);
+    if (db.currentPlayer === p) {
+      db.currentPlayer = db.players[0];
+    }
+    delete db.scores[p];
+    saveDB();
+    refreshPlayerList();
+  }
+
+  // 重置当前选手分数
+  function resetPlayerScore() {
+    if (!confirm("确定清空当前选手所有评分？")) return;
+    delete db.scores[db.currentPlayer];
+    saveDB();
+    refreshScoreTable();
+  }
+
+  // 清空所有数据
+  function clearAll() {
+    if (!confirm("确定清空所有数据？不可恢复！")) return;
+    localStorage.removeItem("scoreDB");
+    location.reload();
+  }
+
+  // 导出Excel
+  function exportExcel() {
+    let p = db.currentPlayer;
+    let data = db.scores[p] || {};
+    let csv = "评委姓名,痛点与价值,可推广性,展示完整度,个人总分\n";
+    let sum = 0, count = 0;
+    for (let j in data) {
+      if (!users[j] || users[j].role !== "judge") continue;
+      let d = data[j];
+      csv += `${users[j].name},${d.s1},${d.s2},${d.s3},${d.total}\n`;
+      sum += d.total;
+      count++;
+    }
+    let avg = count > 0 ? (sum / count).toFixed(2) : 0;
+    csv += `最终平均分,,,,${avg}`;
+    let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    let url = URL.createObjectURL(blob);
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = `评分表_${p}.csv`;
+    a.click();
+  }
+
+  // 管理员刷新
+  function refreshAdmin() {
+    refreshScoreTable();
+    refreshJudgeList();
+    refreshPlayerList();
+  }
+
+  // 自动刷新
+  setInterval(() => {
+    if (currentRole === "admin") refreshScoreTable();
+  }, 1000);
+</script>
+</body>
+</html>
